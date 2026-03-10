@@ -17,14 +17,14 @@ export const AuthProvider = ({ children }) => {
       const response = await apiService.login(username, password);
       localStorage.setItem("token", response.token);
       const { token: token, user: userData } = response;
-
       apiService.setToken(token);
       setToken(token);
       setUser(userData);
 
       return true;
     } catch (err) {
-      const errorMessage = err.message || "Login failed. Please try again.";
+      console.log(err);
+      const errorMessage = err.message;
       setError(errorMessage);
       return false;
     } finally {

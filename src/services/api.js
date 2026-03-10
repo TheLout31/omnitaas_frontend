@@ -3,10 +3,11 @@
 // const API_BASE_URL =
 //   process.env.REACT_APP_API_URL || "http://localhost:3000/api";
 const API_BASE_URL = "http://localhost:3000/api";
+const token = localStorage.getItem("token") || null;
 
 class ApiService {
   constructor() {
-    this.token = null;
+    this.token = token;
   }
 
   setToken(token) {
@@ -43,14 +44,17 @@ class ApiService {
     try {
       const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
 
-      if (response.status === 401) {
-        this.clearToken();
-        throw new Error("Unauthorized: Token expired or invalid");
-      }
-
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP ${response.status}`);
+
+        if (response.status === 401) {
+          this.clearToken();
+        }
+
+        throw new Error(
+          errorData.message ||
+            `Error ${response.status}: ${response.statusText}`,
+        );
       }
 
       return await response.json();
@@ -59,9 +63,14 @@ class ApiService {
     }
   }
 
-  login(username, password) {
-    const response = this.request("POST", "/login", { username, password });
-    this.setToken(response.token);
+  async login(username, password) {
+    const response = await this.request("POST", "/login", {
+      username,
+      password,
+    });
+    if (response.token) {
+      this.setToken(response.token);
+    }
     return response;
   }
 
@@ -69,10 +78,12 @@ class ApiService {
     return this.request("GET", "/profile");
   }
 
-  logout() {
-    const response = this.request("POST", "/logout");
-    this.clearToken();
-    return response;
+  async logout() {
+    try {
+      await this.request("POST", "/logout");
+    } finally {
+      this.clearToken();
+    }
   }
 }
 
